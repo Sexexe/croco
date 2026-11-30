@@ -656,8 +656,9 @@ beachMesh.receiveShadow=true;beachMesh.castShadow=false;
 beachMesh.matrixAutoUpdate=false;beachMesh.updateMatrix();scn.add(beachMesh);
 }
 /* === МАЛЫЕ ОСТРОВА (из 15) === */
-const __crocSmallRockColors=[0xd0d0d0];
-const __crocSmallRockMats=[new THREE.MeshStandardMaterial({color:0xd0d0d0,roughness:0.95,metalness:0.0,flatShading:true})];
+const __ROCK_MAT=new THREE.MeshStandardMaterial({color:0xd8d8d8,roughness:0.95,metalness:0.0,flatShading:true});
+const __crocSmallRockColors=[0xd8d8d8];
+const __crocSmallRockMats=[__ROCK_MAT];
 function __crocRaiseIslandGeometry(geo,outerFn,maxHeight){
 if(!geo||!geo.attributes||!geo.attributes.position)return;
 const pos=geo.attributes.position;
@@ -708,7 +709,7 @@ for(let i=0;i<8;i++)addOne(i,true);
 }
 
 function __crocAddMainRocksToSmallIsland(center, s){
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0xd0d0d0, roughness: 0.95, metalness: 0.0, flatShading: true });
+    const rockMat = __ROCK_MAT;
     function makeRockGeo(){
         const g = new THREE.DodecahedronGeometry(1, 0);
         const p = g.attributes.position;
@@ -940,9 +941,7 @@ const n = Math.sin(x*3.1 + z*2.7) * 0.12 + Math.cos(y*4.3 + x*1.9) * 0.08;
 pos.setXYZ(i, x * (1 + n), y * (1 + n * 0.6), z * (1 + n));
 }
 baseGeo.computeVertexNormals();
-const rockMat = new THREE.MeshStandardMaterial({
-color: 0xd0d0d0, roughness: 0.95, metalness: 0.0, flatShading: true
-});
+const rockMat = __ROCK_MAT;
 rockInst = new THREE.InstancedMesh(baseGeo, rockMat, ROCK_COUNT);
 rockInst.castShadow = true;
 rockInst.receiveShadow = true;
@@ -1115,7 +1114,7 @@ TRUNK_SEGS: 20, TRUNK_BASE_R: 0.21, TRUNK_TOP_R: 0.15, TRUNK_HEIGHT: 15.0 * 1.3,
 FROND_COUNT: 16, PITCH_START_A: 0.85, PITCH_START_B: 0.35, PITCH_END_A: 0.05, PITCH_END_B: -1.0,
 FROND_LEN_MIN: 5.5 * 1.2 * 1.15, FROND_LEN_MAX: 7.0 * 1.2 * 1.15,
 LEAFLET_COUNT: 30, LEAFLET_LEN: 2.8 * 1.2 * 1.15, LEAFLET_W: 0.20 * 1.2 * 1.15,
-RHACHIS_R: 0.014, FIBERS: 28, FIBER_LEN: 0.8, COCONUTS: 3
+RHACHIS_R: 0.045, FIBERS: 28, FIBER_LEN: 0.8, COCONUTS: 3
 };
 function generateSpreadSmallPalmPlacements(count, s) {
 const out = [];
@@ -1447,6 +1446,7 @@ trunk.push({matrix:dummy.matrix.clone(),radius:r,height:sh,matIndex:trunkVariant
 topXAccum+=bendX*0.3;topZAccum+=bendZ*0.3;curY+=sh;tilt+=PALM.TRUNK_BEND;
 }
 const topY=curY;
+trunk.push({matrix:new THREE.Matrix4().makeTranslation(topXAccum,topY-0.18,topZAccum),radius:topR*1.25,height:0.62,matIndex:trunkVariant});
 for(let i=0;i<PALM.FIBERS;i++){
 const a=(i/PALM.FIBERS)*Math.PI*2,r=topR*0.95;
 dummy.position.set(topXAccum+Math.cos(a)*r,topY-0.05,topZAccum+Math.sin(a)*r);
@@ -1480,7 +1480,7 @@ const petioleDir = new THREE.Vector3(Math.cos(yawA)*0.55, 0.35 + Math.random()*0
 const petioleStart = new THREE.Vector3(topXAccum, topY - 0.25, topZAccum);
 const petioleEnd = petioleStart.clone().addScaledVector(petioleDir, petioleLen);
 const petioleCurve = new THREE.LineCurve3(petioleStart, petioleEnd);
-rachis.push({curve:petioleCurve, radius:PALM.RHACHIS_R*0.8});
+rachis.push({curve:petioleCurve, radius:PALM.RHACHIS_R*1.15});
 px = petioleEnd.x; py = petioleEnd.y; pz = petioleEnd.z;
 for(let j=0;j<=rs;j++){
 const tt=j/rs;
@@ -1491,7 +1491,7 @@ py+=Math.sin(pitch)*step;
 pz+=Math.sin(yawA)*Math.cos(pitch)*step;
 points.push(new THREE.Vector3(px,py,pz));
 }
-const rachisCurve=new THREE.CatmullRomCurve3(points);
+const rachisCurve=new THREE.CatmullRomCurve3([petioleEnd.clone(),...points]);
 rachis.push({curve:rachisCurve,radius:PALM.RHACHIS_R});
 const up=new THREE.Vector3(0,1,0);
 for(let j=1;j<rs;j++){
@@ -4494,7 +4494,7 @@ sM('pickup-msg','Find the AK-12 on the Right Island!');
 localStorage.setItem('croc_hunter_tutorial_shown','true');
 }
 loadGoldProgress().then(saved=>{if(saved&&typeof saved.gold==='number'){pl.g=saved.gold;}else{pl.g=0;}
-missionLevel=(saved&&typeof saved.missionLevel==="number")?saved.missionLevel:1;crocodileSpeedMultiplier=(saved&&typeof saved.csm==="number"&&saved.csm>=1)?saved.csm:1.0;
+missionLevel=(saved&&typeof saved.missionLevel==="number")?saved.missionLevel:1;crocodileSpeedMultiplier=(saved&&typeof saved.csm==="number"&&saved.csm>0)?saved.csm:1.0;
 uH();});const dayDisplay=getEl('day-display');if(dayDisplay)dayDisplay.innerText='Day 1';const killDisplay=getEl('kill-display');if(killDisplay)killDisplay.innerText='0/'+totalKills;if(!isMob&&document.body.requestPointerLock){
 try{
 const p=document.body.requestPointerLock();
@@ -4736,7 +4736,7 @@ function createExtraWaterRocks() {
     }
     baseGeo.computeVertexNormals();
 
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0xd0d0d0, roughness: 0.95, metalness: 0.0, flatShading: true });
+    const rockMat = __ROCK_MAT;
     const islands = [{x:0, z:0, scale:1.0}, ...SMALL_ISLANDS.map(si => ({...getSmallIslandCenter(si), scale: si.scale}))];
     
     // 5 малых, 5 средних, 2 крупных (итого 12 камней на каждый остров)
@@ -4840,7 +4840,7 @@ createExtraWaterRocks();
 rebuildObstacleGrid();if (gn) { cam.remove(gn); } 
  gn = null; 
  gunParts = null; void 0;createHut();initEffectPools();initMuzzleFlash();createBoatScene();const moveBtn=getEl('moveBtn');const musicBtn=getEl('musicBtn');const menuBtn=getEl('menuBtn');if(musicBtn){musicBtn.addEventListener('click',e=>{e.stopPropagation();toggleMute();});}if(menuBtn){menuBtn.addEventListener('click',e=>{e.stopPropagation();returnToMenu();});}
-if(!globalThis.__crocKeysBound){globalThis.__crocKeysBound=true;document.addEventListener('keydown',e=>{if(e.code==='ArrowUp')tvKeys.up=true;else if(e.code==='ArrowDown')tvKeys.down=true;else if(e.code==='ArrowLeft')tvKeys.left=true;else if(e.code==='ArrowRight')tvKeys.right=true;else if(e.code==='Enter')tvKeys.enter=true;if(e.code==='Space'&&ia&&!pl.d){e.preventDefault();isStopped=!isStopped;updateMoveBtn();}if(e.shiftKey&&e.code==='Digit2'){crocodileSpeedMultiplier*=2.0;showCheatMessage(`⚡ CROC SPEED x2! (${crocodileSpeedMultiplier.toFixed(2)})`);en.forEach(c=>{if(c.sp)c.sp*=2.0;});}if(e.shiftKey&&e.code==='Digit1'){void 0/*speed locked: crocodileSpeedMultiplier/=2.0*/;showCheatMessage(`🐌 CROC SPEED /2! (${crocodileSpeedMultiplier.toFixed(2)})`);en.forEach(c=>{if(c.sp)void 0;/*speed locked*/});}if(e.code==='AudioVolumeUp'||e.keyCode===24){if(e.cancelable)e.preventDefault();crocodileSpeedMultiplier*=2.0;showCheatMessage(`⚡ CROC SPEED x2! (${crocodileSpeedMultiplier.toFixed(2)})`);en.forEach(c=>{if(c.sp)c.sp*=2.0;});}else if(e.code==='AudioVolumeDown'||e.keyCode===25){if(e.cancelable)e.preventDefault();void 0/*speed locked: crocodileSpeedMultiplier/=2.0*/;showCheatMessage(`🐌 CROC SPEED /2! (${crocodileSpeedMultiplier.toFixed(2)})`);en.forEach(c=>{if(c.sp)void 0;/*speed locked*/});}});document.addEventListener('keyup',e=>{if(e.code==='ArrowUp')tvKeys.up=false;else if(e.code==='ArrowDown')tvKeys.down=false;else if(e.code==='ArrowLeft')tvKeys.left=false;else if(e.code==='ArrowRight')tvKeys.right=false;else if(e.code==='Enter')tvKeys.enter=false;});}
+if(!globalThis.__crocKeysBound){globalThis.__crocKeysBound=true;document.addEventListener('keydown',e=>{if(e.code==='ArrowUp')tvKeys.up=true;else if(e.code==='ArrowDown')tvKeys.down=true;else if(e.code==='ArrowLeft')tvKeys.left=true;else if(e.code==='ArrowRight')tvKeys.right=true;else if(e.code==='Enter')tvKeys.enter=true;if(e.code==='Space'&&ia&&!pl.d){e.preventDefault();isStopped=!isStopped;updateMoveBtn();}if(e.shiftKey&&e.code==='Digit2'){if(window.__crocSetSpeed)window.__crocSetSpeed(2.0);showCheatMessage(`⚡ CROC SPEED x2! (${crocodileSpeedMultiplier.toFixed(2)})`);}if(e.shiftKey&&e.code==='Digit1'){if(window.__crocSetSpeed)window.__crocSetSpeed(0.5);showCheatMessage(`🐌 CROC SPEED /2! (${crocodileSpeedMultiplier.toFixed(2)})`);}if(e.code==='AudioVolumeUp'||e.keyCode===24){if(e.cancelable)e.preventDefault();if(window.__crocSetSpeed)window.__crocSetSpeed(2.0);showCheatMessage(`⚡ CROC SPEED x2! (${crocodileSpeedMultiplier.toFixed(2)})`);}else if(e.code==='AudioVolumeDown'||e.keyCode===25){if(e.cancelable)e.preventDefault();if(window.__crocSetSpeed)window.__crocSetSpeed(0.5);showCheatMessage(`🐌 CROC SPEED /2! (${crocodileSpeedMultiplier.toFixed(2)})`);}});document.addEventListener('keyup',e=>{if(e.code==='ArrowUp')tvKeys.up=false;else if(e.code==='ArrowDown')tvKeys.down=false;else if(e.code==='ArrowLeft')tvKeys.left=false;else if(e.code==='ArrowRight')tvKeys.right=false;else if(e.code==='Enter')tvKeys.enter=false;});}
 if(isMob){if(moveBtn){moveBtn.style.display='flex';moveBtn.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();isStopped=!isStopped;updateMoveBtn();});moveBtn.addEventListener('click',e=>{e.stopPropagation();isStopped=!isStopped;updateMoveBtn();});}document.addEventListener('touchstart',e=>{if(!ia||pl.d)return;const target=e.target;if(target&&target.closest&&(target.closest('.cowboy-btn')||target.closest('.move-btn')||target.closest('.music-btn')||target.closest('.menu-btn')||target.closest('.play-btn')))return;if(e.touches.length>=2){isTwoFingersTouching=true;isDragging=false;checkBurstState();return;}touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;isDragging=false;},{passive:false});document.addEventListener('touchmove',e=>{if(!ia||pl.d)return;if(isTwoFingersTouching){if(e.touches.length<2){isTwoFingersTouching=false;checkBurstState();}return;}e.preventDefault();const dx=e.touches[0].clientX-touchStartX;const dy=e.touches[0].clientY-touchStartY;if(Math.abs(dx)>5||Math.abs(dy)>5)isDragging=true;if(isDragging){yaw-=dx*0.005;pitch-=dy*0.005;pitch=Math.max(-1.047198,Math.min(1.047198,pitch));updateCamRot();touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;}},{passive:false});document.addEventListener('touchend',e=>{if(!ia||pl.d)return;if(isTwoFingersTouching){if(e.touches.length<2){isTwoFingersTouching=false;checkBurstState();}return;}if(!isDragging)fireCenter();},{passive:false});document.addEventListener('touchcancel',()=>{isTwoFingersTouching=false;checkBurstState();},{passive:false});}else{if(moveBtn)moveBtn.style.display='none';document.addEventListener('mousedown',e=>{if(!ia||pl.d)return;if(e.button===0){isLeftMouseDown=true;checkBurstState();}else if(e.button===2){isRightMouseDown=true;isStopped=!isStopped;updateMoveBtn();}});document.addEventListener('mouseup',e=>{if(e.button===0){isLeftMouseDown=false;checkBurstState();}else if(e.button===2){isRightMouseDown=false;checkBurstState();}});document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('mousemove',e=>{if(document.pointerLockElement===document.body){yaw-=e.movementX*0.002;pitch-=e.movementY*0.002;pitch=Math.max(-1.047198,Math.min(1.047198,pitch));updateCamRot();}});document.addEventListener('click',e=>{if(!ia||pl.d)return;const target=e.target;if(target&&target.closest&&(target.closest('.cowboy-btn')||target.closest('.move-btn')||target.closest('.music-btn')||target.closest('.menu-btn')||target.closest('.play-btn')))return;if(document.body.requestPointerLock)document.body.requestPointerLock();});window.addEventListener('blur',()=>{isLeftMouseDown=false;isRightMouseDown=false;checkBurstState();});}
 addEventListener('resize',onR);
 const startBtnMain=getEl('startBtn');
@@ -4954,7 +4954,7 @@ var __musmushHtml="<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n<meta charset=\"
 
   function normRocks(){
     safe(function(){
-      var col=new THREE.Color(0xd0d0d0), wht=new THREE.Color(0xffffff), list=[];
+      var col=new THREE.Color(0xffffff), wht=new THREE.Color(0xd8d8d8), list=[];
       if(rockInst) list.push(rockInst);
       if(rockShoreInst) list.push(rockShoreInst);
       if(rockUnderwaterInst) list.push(rockUnderwaterInst);
@@ -5216,6 +5216,35 @@ if (window.__crocPatchRoot) window.__crocPatchRoot(r);
 return r;
 };
 }
+/*__CROC_SPEED_KEYS__*/
+(function(){
+var MIN=0.125,MAX=8,STEP=1.25;
+function apply(mult){
+if(typeof crocodileSpeedMultiplier!=='number'||!isFinite(crocodileSpeedMultiplier)||crocodileSpeedMultiplier<=0)crocodileSpeedMultiplier=1;
+var next=crocodileSpeedMultiplier*mult;
+if(next<MIN)next=MIN;
+if(next>MAX)next=MAX;
+var k=next/crocodileSpeedMultiplier;
+if(Math.abs(k-1)<1e-6){try{showCheatMessage('CROC SPEED LIMIT '+crocodileSpeedMultiplier.toFixed(2)+'x');}catch(e){}return;}
+crocodileSpeedMultiplier=next;
+for(var i=0;i<en.length;i++){var c=en[i];if(c&&typeof c.sp==='number')c.sp*=k;}
+try{showCheatMessage((k>1?'FASTER  ':'SLOWER  ')+'CROC SPEED '+crocodileSpeedMultiplier.toFixed(2)+'x');}catch(e){}
+try{vkTapticFeedback('light');}catch(e){}
+/*PERSIST*/try{saveGoldProgress();}catch(e){}
+}
+document.addEventListener('keydown',function(e){
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+var t=e.target;if(t&&t.tagName&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+if(e.shiftKey&&(e.code==='Digit1'||e.code==='Digit2'))return;
+var up=(e.key==='+'||e.key==='='||e.code==='NumpadAdd'||e.code==='Equal');
+var dn=(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract'||e.code==='Minus');
+if(!up&&!dn)return;
+if(e.cancelable)e.preventDefault();
+apply(up?STEP:1/STEP);
+},true);
+window.__crocSetSpeed=function(m){if(typeof m==='number'&&m>0)apply(m);};
+window.__crocGetSpeed=function(){return crocodileSpeedMultiplier;};
+})();
 window.__crocModuleReady = true;
 } catch (e) {
 console.warn("CROC expose error", e);
